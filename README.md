@@ -1,4 +1,4 @@
-This is an experimental fork of [busybox-w32](https://github.com/rmyorston/busybox-w32) made to run with Windows 95 (currently untested) and Windows 98. AI has been used.
+This is an experimental fork of [busybox-w32](https://github.com/rmyorston/busybox-w32) made to run with Windows 95+. AI has been used.
 
 `ash` and some of the other programs I tested seem to work fine. Use `build.sh` to build the project. `clean.sh` cleans the project. I recommend you use [mingw-lite](https://github.com/redpanda-cpp/mingw-lite). You can build right on Windows 9x if you want, but I recommend you have at least a Pentium 4.
 
