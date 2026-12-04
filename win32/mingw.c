@@ -1402,6 +1402,16 @@ static DWORD pid_cache_lookup(HANDLE h)
 	return 0;
 }
 
+HANDLE FAST_FUNC mingw_pid_to_handle(DWORD pid)
+{
+	int i;
+
+	for (i = 0; i < pid_cache_len; i++)
+		if (pid_cache[i].pid == pid)
+			return pid_cache[i].h;
+	return NULL;
+}
+
 /* call when a HANDLE tracked via GetProcessId is closed - handle values
  * get reused, so a stale entry could misattribute a pid. */
 void FAST_FUNC mingw_forget_process(HANDLE h)
@@ -1481,7 +1491,9 @@ DWORD FAST_FUNC mingw_getprocessid(HANDLE process)
 	 * kill()-by-this-surrogate won't work, same known ceiling as before,
 	 * but this path should be rare now that spawn time always resolves
 	 * and caches the real pid while the process is still alive. */
-	return (DWORD)((intptr_t)process & 0x7fffffff);
+	pid = (DWORD)((intptr_t)process & 0x7fffffff);
+	pid_cache_add(process, pid);
+	return pid;
 }
 #define GetProcessId mingw_getprocessid
 

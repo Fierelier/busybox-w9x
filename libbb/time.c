@@ -310,8 +310,11 @@ static unsigned long long monotonic_res(unsigned res)
 	LARGE_INTEGER freq, count;
 	unsigned long long freq_ull, count_ull;
 
-	QueryPerformanceFrequency(&freq);	// infallible
-	QueryPerformanceCounter(&count);	// advances freq counts per second
+	if (!QueryPerformanceFrequency(&freq) || freq.QuadPart == 0
+			|| !QueryPerformanceCounter(&count)) {
+		freq.QuadPart = 1000;
+		count.QuadPart = GetTickCount();
+	}
 	freq_ull = (unsigned long long)freq.QuadPart;
 	count_ull = (unsigned long long)count.QuadPart;
 	/* high ceiling integer count*res/freq (avoids overflow) */

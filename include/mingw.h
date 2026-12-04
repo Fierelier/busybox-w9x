@@ -152,6 +152,7 @@ int mingw_ftruncate(int fd, off64_t length) FAST_FUNC;
  * caller via macro. 0 on failure matches GetProcessId's own contract. */
 DWORD mingw_getprocessid(HANDLE process) FAST_FUNC;
 void mingw_forget_process(HANDLE h) FAST_FUNC;
+HANDLE mingw_pid_to_handle(DWORD pid) FAST_FUNC;
 #define GetProcessId mingw_getprocessid
 
 #if ENABLE_MINGW_TIME32

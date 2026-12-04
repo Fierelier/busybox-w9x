@@ -21,13 +21,19 @@ mingw_wait3(pid_t pid, int *status, int options, struct rusage *rusage)
 #endif
 {
 	HANDLE proc;
-	DWORD code;
+	DWORD code = 0;
 	DWORD waitcode;
+	int cached = 0;
 
 	/* Windows does not understand parent-child */
 	if (pid > 0 && (options == 0 || options == WNOHANG)) {
-		if ( (proc=OpenProcess(SYNCHRONIZE|PROCESS_QUERY_INFORMATION,
-						FALSE, pid)) != NULL ) {
+		proc = mingw_pid_to_handle(pid);
+		if (proc != NULL)
+			cached = 1;
+		else
+			proc = OpenProcess(SYNCHRONIZE|PROCESS_QUERY_INFORMATION,
+						FALSE, pid);
+		if (proc != NULL) {
 			waitcode = WaitForSingleObject(proc, options == WNOHANG ? 0 : INFINITE);
 			if (status)
 				GetExitCodeProcess(proc, &code);
@@ -51,7 +57,8 @@ mingw_wait3(pid_t pid, int *status, int options, struct rusage *rusage)
 				}
 			}
 #endif
-			CloseHandle(proc);
+			if (!cached)
+				CloseHandle(proc);
 			if (status)
 				*status = exit_code_to_wait_status(code);
 			if (waitcode == WAIT_TIMEOUT)
@@ -951,6 +958,7 @@ static int kill_signal(pid_t pid, int sig)
 	HANDLE process;
 	int ret = 0;
 	DWORD code, flags;
+	int cached = 0;
 
 	if (sig == SIGKILL)
 		flags = PROCESS_TERMINATE | PROCESS_QUERY_INFORMATION;
@@ -959,7 +967,11 @@ static int kill_signal(pid_t pid, int sig)
 					PROCESS_QUERY_INFORMATION |
 					PROCESS_VM_OPERATION | PROCESS_VM_WRITE |
 					PROCESS_VM_READ;
-	process = OpenProcess(flags, FALSE, pid);
+	process = mingw_pid_to_handle(pid);
+	if (process)
+		cached = 1;
+	else
+		process = OpenProcess(flags, FALSE, pid);
 
 	if (!process)
 		return -1;
@@ -976,7 +988,8 @@ static int kill_signal(pid_t pid, int sig)
 	} else {
 		ret = kill_signal_by_handle(process, sig);
 	}
-	CloseHandle(process);
+	if (!cached)
+		CloseHandle(process);
 
 	return ret;
 }
