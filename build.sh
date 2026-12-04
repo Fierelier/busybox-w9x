@@ -61,6 +61,13 @@ HOSTCFLAGS=${HOSTCFLAGS--Wall -Wstrict-prototypes -O2 -fomit-frame-pointer}
 HOSTLDFLAGS=${HOSTLDFLAGS-}
 export HOSTCC HOSTCFLAGS HOSTLDFLAGS
 
+HOST_EXTRA_CFLAGS=
+printf '#ifndef __TINYC__\n#error not_tcc\n#endif\n' > .host_probe.c
+if $HOSTCC -E .host_probe.c >/dev/null 2>&1; then
+	HOST_EXTRA_CFLAGS="-include process.h"
+fi
+rm -f .host_probe.c
+
 host_build() {
 	# some HOSTCC toolchains silently append .exe to -o names; fix
 	# up the name after instead of guessing behavior up front.
@@ -114,7 +121,7 @@ $CC $STUB_CFLAGS $STUB_LDFLAGS -o win32/stub/stub.exe win32/stub/stub.c -lkernel
 
 host_build applets/usage -Iinclude -Iinclude -DSTDOUT_FILENO=1 applets/usage.c
 ./applets/usage_compressed include/usage_compressed.h applets
-host_build applets/applet_tables applets/applet_tables.c
+host_build applets/applet_tables $HOST_EXTRA_CFLAGS applets/applet_tables.c
 ./applets/applet_tables include/applet_tables.h include/NUM_APPLETS.h
 host_build applets/usage_pod -Iinclude -Iinclude applets/usage_pod.c
 
