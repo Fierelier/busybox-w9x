@@ -1,0 +1,15 @@
+#ifndef BB_TCC_WINSAFER_H
+#define BB_TCC_WINSAFER_H
+#include <windows.h>
+typedef HANDLE SAFER_LEVEL_HANDLE;
+#define SAFER_SCOPEID_USER 2
+#define SAFER_LEVELID_NORMALUSER 0x20000
+#define SAFER_LEVEL_OPEN 1
+#ifndef TokenIntegrityLevel
+#define TokenIntegrityLevel ((TOKEN_INFORMATION_CLASS)25)
+#endif
+typedef struct _BB_TOKEN_MANDATORY_LABEL {
+	SID_AND_ATTRIBUTES Label;
+} BB_TOKEN_MANDATORY_LABEL;
+#define TOKEN_MANDATORY_LABEL BB_TOKEN_MANDATORY_LABEL
+#endif

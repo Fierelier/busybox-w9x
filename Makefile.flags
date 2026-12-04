@@ -28,6 +28,8 @@ CFLAGS += $(call cc-option,-Wunused -Wunused-parameter,)
 CFLAGS += $(call cc-option,-Wunused-function -Wunused-value,)
 CFLAGS += $(call cc-option,-Wmissing-prototypes -Wmissing-declarations,)
 CFLAGS += $(call cc-option,-Wno-format-security,)
+# we use "" format in ioctl_or_perror_and_die(a, b, c, "")
+CFLAGS += $(call cc-option,-Wno-format-zero-length,)
 # warn about C99 declaration after statement
 CFLAGS += $(call cc-option,-Wdeclaration-after-statement,)
 # If you want to add more -Wsomething above, make sure that it is
@@ -118,6 +120,7 @@ endif
 ARCH_FPIC ?= -fpic
 ARCH_FPIE ?= -fpie
 ARCH_PIE ?= -pie
+ARCH_SPIE ?= -static-pie
 
 # Usage: $(eval $(call pkg_check_modules,VARIABLE-PREFIX,MODULES))
 define pkg_check_modules
@@ -135,13 +138,20 @@ CFLAGS += $(call cc-option,-fvisibility=hidden)
 endif
 
 ifeq ($(CONFIG_STATIC),y)
-CFLAGS_busybox += -static
 PKG_CONFIG_FLAGS += --static
 endif
 
 ifeq ($(CONFIG_PIE),y)
+ifeq ($(CONFIG_STATIC),y)
+CFLAGS_busybox += $(ARCH_SPIE)
+else
 CFLAGS_busybox += $(ARCH_PIE)
+endif
 CFLAGS += $(ARCH_FPIE)
+else
+ifeq ($(CONFIG_STATIC),y)
+CFLAGS_busybox += -static
+endif
 endif
 
 ifneq ($(CONFIG_EXTRA_CFLAGS),)
@@ -157,7 +167,7 @@ export SYSROOT=$(CONFIG_SYSROOT)
 endif
 
 ifeq ($(CONFIG_PLATFORM_MINGW32),y)
-CFLAGS += -Iwin32 -DHAVE_STRING_H=1 -DHAVE_CONFIG_H=0 -fno-builtin-stpcpy -fno-builtin-stpncpy -fno-ident -fno-builtin-strndup -fno-builtin-memmove
+CFLAGS += -Iwin32 -DHAVE_STRING_H=1 -DHAVE_CONFIG_H=0 -fno-builtin-stpcpy -fno-builtin-stpncpy -fno-ident -fno-builtin-strndup
 # this seems to be necessary for setjmp/longjmp to work with clang
 ifeq ($(lastword $(subst -, ,$(CC))),clang)
 ifeq ($(CONFIG_UNWIND_TABLES),y)

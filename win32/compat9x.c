@@ -7,6 +7,8 @@
 #undef GetDiskFreeSpaceEx
 #undef LockFileEx
 #undef CreateRemoteThread
+#undef PeekConsoleInputW
+#undef ReadConsoleInputW
 
 void compat_get_system_time_as_file_time(LPFILETIME ft)
 {
@@ -143,4 +145,68 @@ HANDLE compat_create_remote_thread(HANDLE process, LPSECURITY_ATTRIBUTES sa,
 		return NULL;
 	}
 	return CreateRemoteThread(process, sa, stack, start, arg, flags, id);
+}
+
+static void console_records_to_wide(PINPUT_RECORD buf, DWORD count)
+{
+	UINT cp = GetConsoleCP();
+	DWORD i;
+
+	for (i = 0; i < count; i++) {
+		WCHAR w;
+		char c;
+
+		if (buf[i].EventType != KEY_EVENT)
+			continue;
+		c = buf[i].Event.KeyEvent.uChar.AsciiChar;
+		w = (unsigned char)c;
+		if (c && MultiByteToWideChar(cp, 0, &c, 1, &w, 1) != 1)
+			w = (unsigned char)c;
+		buf[i].Event.KeyEvent.uChar.UnicodeChar = w;
+	}
+}
+
+BOOL compat_peek_console_input_w(HANDLE h, PINPUT_RECORD buf, DWORD len,
+		LPDWORD nread)
+{
+	if (PeekConsoleInputW(h, buf, len, nread))
+		return TRUE;
+	if (GetLastError() != ERROR_CALL_NOT_IMPLEMENTED)
+		return FALSE;
+	if (!PeekConsoleInputA(h, buf, len, nread))
+		return FALSE;
+	console_records_to_wide(buf, *nread);
+	return TRUE;
+}
+
+BOOL compat_read_console_input_w(HANDLE h, PINPUT_RECORD buf, DWORD len,
+		LPDWORD nread)
+{
+	if (ReadConsoleInputW(h, buf, len, nread))
+		return TRUE;
+	if (GetLastError() != ERROR_CALL_NOT_IMPLEMENTED)
+		return FALSE;
+	if (!ReadConsoleInputA(h, buf, len, nread))
+		return FALSE;
+	console_records_to_wide(buf, *nread);
+	return TRUE;
+}
+
+int FAST_FUNC is_win9x(void)
+{
+	static int cached = -1;
+	OSVERSIONINFOA vi;
+
+	if (cached < 0) {
+		vi.dwOSVersionInfoSize = sizeof(vi);
+		cached = GetVersionExA(&vi) &&
+			vi.dwPlatformId == VER_PLATFORM_WIN32_WINDOWS;
+	}
+	return cached;
+}
+
+void FAST_FUNC die_if_win9x(void)
+{
+	if (is_win9x())
+		bb_simple_error_msg_and_die("not supported on Windows 9x");
 }

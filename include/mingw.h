@@ -739,6 +739,16 @@ BOOL compat_lock_file_ex(HANDLE h, DWORD flags, DWORD reserved, DWORD len_low,
 HANDLE compat_create_remote_thread(HANDLE process, LPSECURITY_ATTRIBUTES sa,
 		SIZE_T stack, LPTHREAD_START_ROUTINE start, LPVOID arg, DWORD flags,
 		LPDWORD id);
+BOOL compat_peek_console_input_w(HANDLE h, PINPUT_RECORD buf, DWORD len,
+		LPDWORD nread);
+BOOL compat_read_console_input_w(HANDLE h, PINPUT_RECORD buf, DWORD len,
+		LPDWORD nread);
+#undef PeekConsoleInputW
+#undef ReadConsoleInputW
+#define PeekConsoleInputW compat_peek_console_input_w
+#define ReadConsoleInputW compat_read_console_input_w
+int is_win9x(void) FAST_FUNC;
+void die_if_win9x(void) FAST_FUNC;
 #define LockFileEx compat_lock_file_ex
 #define CreateRemoteThread compat_create_remote_thread
 #undef GetDiskFreeSpaceEx

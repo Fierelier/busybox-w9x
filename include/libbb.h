@@ -587,6 +587,7 @@ enum {
 	ACTION_DEPTHFIRST     = (1 << 3),
 	ACTION_QUIET          = (1 << 4),
 	ACTION_DANGLING_OK    = (1 << 5),
+	ACTION_XDEV           = (1 << 6),
 };
 typedef uint8_t recurse_flags_t;
 typedef struct recursive_state {
@@ -758,6 +759,8 @@ void bb_unsetenv_and_free(char *key) FAST_FUNC;
 void xunlink(const char *pathname) FAST_FUNC;
 void xstat(const char *pathname, struct stat *buf) FAST_FUNC;
 void xfstat(int fd, struct stat *buf, const char *errmsg) FAST_FUNC;
+mode_t FAST_FUNC xfstat_mode(int fd, const char *file_name);
+off_t FAST_FUNC xfstat_size(int fd, const char *file_name);
 int open3_or_warn(const char *pathname, int flags, int mode) FAST_FUNC;
 int open_or_warn(const char *pathname, int flags) FAST_FUNC;
 int xopen3(const char *pathname, int flags, int mode) FAST_FUNC;
@@ -772,10 +775,11 @@ off_t xlseek(int fd, off_t offset, int whence) FAST_FUNC;
 int xmkstemp(char *template) FAST_FUNC;
 off_t fdlength(int fd) FAST_FUNC;
 
+/* NB: code requires that minsize is 2 bytes or larger */
 uoff_t FAST_FUNC get_volume_size_in_bytes(int fd,
 		const char *override,
 		unsigned override_units,
-		int extend);
+		unsigned minsize_extend);
 
 void xpipe(int *filedes) FAST_FUNC;
 /* In this form code with pipes is much more readable */
@@ -801,6 +805,11 @@ typedef struct ioloop_state {
 	unsigned current_iteration_timeout;
 	unsigned last_timeout;
 	int (*pre_poll_callback)(struct ioloop_state*);
+	/* select() fd sets, sized to fit the largest fd seen so far.
+	 * One allocation: [rdbits: N longs][wrbits: N longs], N = wrbits - rdbits.
+	 * Both NULL initially (N = 0).
+	 */
+	unsigned long *rdbits, *wrbits;
 } ioloop_state_t;
 
 #define STRUCT_CONNECTION \
@@ -831,6 +840,7 @@ static ALWAYS_INLINE ioloop_state_t *new_ioloop_state(void)
 }
 static ALWAYS_INLINE void free_ioloop_state(ioloop_state_t *io)
 {
+	free(io->rdbits); /* frees wrbits too */
 	free(io);
 }
 static ALWAYS_INLINE void ioloop_decrease_current_timeout(ioloop_state_t *io, unsigned n)
@@ -1728,6 +1738,7 @@ void bb_perror_nomsg_and_die(void) NORETURN FAST_FUNC;
 void bb_perror_nomsg(void) FAST_FUNC;
 void bb_verror_msg(const char *s, va_list p, const char *strerr) FAST_FUNC;
 void bb_die_memory_exhausted(void) NORETURN FAST_FUNC;
+void bb_die_corrupted_data(void) NORETURN FAST_FUNC;
 void bb_logenv_override(void) FAST_FUNC;
 
 /* x86 benefits from narrow exit code variables
@@ -1884,6 +1895,7 @@ const struct hwtype *get_hwntype(int type) FAST_FUNC;
 
 
 extern int fstype_matches(const char *fstype, const char *comma_list) FAST_FUNC;
+extern int fsopts_matches(const char *fsopts, const char *comma_list) FAST_FUNC;
 #ifdef HAVE_MNTENT_H
 extern struct mntent *find_mount_point(const char *name, int subdir_too) FAST_FUNC;
 #endif
@@ -2761,7 +2773,8 @@ extern const char bbvar[] ALIGN1;
 
 /* Stored without terminating NUL */
 extern const char bb_SWAPSPACE2[sizeof("SWAPSPACE2")-1];
-
+/* Stored with terminating NUL */
+extern const char bb_NO_NAME_11[sizeof("NO NAME    ")];
 
 extern const int const_int_0;
 //extern const int const_int_1;

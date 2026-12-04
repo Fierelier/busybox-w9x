@@ -229,8 +229,12 @@ create_icmp_socket(void)
 	mingw_socket(MINGW_INCLUDE_OVERLAPPED_ONCE, 0, 0);
 #endif
 #if ENABLE_PING6
-	if (lsa->u.sa.sa_family == AF_INET6)
+	if (lsa->u.sa.sa_family == AF_INET6) {
+#if ENABLE_PLATFORM_MINGW32
+		die_if_win9x();
+#endif
 		sock = socket(AF_INET6, SOCK_RAW, IPPROTO_ICMPV6);
+	}
 	else
 #endif
 		sock = socket(AF_INET, SOCK_RAW, 1); /* 1 == ICMP */
@@ -608,6 +612,9 @@ static void sendping4(int junk UNUSED_PARAM)
 	memset(pkt, G.pattern, datalen + ICMP_MINLEN + 4);
 	pkt->icmp_type = ICMP_ECHO;
 	/*pkt->icmp_code = 0;*/
+#if ENABLE_PLATFORM_MINGW32
+	pkt->icmp_code = 0;
+#endif
 	pkt->icmp_cksum = 0; /* cksum is calculated with this field set to 0 */
 	pkt->icmp_seq = htons(G.ntransmitted); /* don't ++ here, it can be a macro */
 	pkt->icmp_id = myid;
@@ -632,6 +639,10 @@ static void sendping6(int junk UNUSED_PARAM)
 	pkt->icmp6_type = ICMP6_ECHO_REQUEST;
 	/*pkt->icmp6_code = 0;*/
 	/*pkt->icmp6_cksum = 0;*/
+#if ENABLE_PLATFORM_MINGW32
+	pkt->icmp6_code = 0;
+	pkt->icmp6_cksum = 0;
+#endif
 	pkt->icmp6_seq = htons(G.ntransmitted); /* don't ++ here, it can be a macro */
 	pkt->icmp6_id = myid;
 
@@ -1110,6 +1121,9 @@ int ping_main(int argc UNUSED_PARAM, char **argv)
 int ping6_main(int argc, char **argv) MAIN_EXTERNALLY_VISIBLE;
 int ping6_main(int argc UNUSED_PARAM, char **argv)
 {
+# if ENABLE_PLATFORM_MINGW32
+	die_if_win9x();
+# endif
 # if !ENABLE_FEATURE_FANCY_PING
 	return common_ping_main(AF_INET6, argv);
 # else

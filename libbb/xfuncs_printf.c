@@ -30,6 +30,11 @@ void FAST_FUNC bb_die_memory_exhausted(void)
 	bb_simple_error_msg_and_die(bb_msg_memory_exhausted);
 }
 
+void FAST_FUNC bb_die_corrupted_data(void)
+{
+	bb_simple_error_msg_and_die("corrupted data");
+}
+
 #ifndef DMALLOC
 /* dmalloc provides variants of these that do abort() on failure.
  * Since dmalloc's prototypes overwrite the impls here as they are
@@ -111,6 +116,7 @@ void* FAST_FUNC xmemdup(const void *s, size_t n)
 #if !ENABLE_PLATFORM_MINGW32
 void* FAST_FUNC mmap_read(int fd, size_t size)
 {
+	/* some NOMMU systems prefer MAP_PRIVATE over MAP_SHARED */
 	return mmap(NULL, size, PROT_READ, MAP_PRIVATE, fd, 0);
 }
 
@@ -548,6 +554,19 @@ void FAST_FUNC xfstat(int fd, struct stat *stat_buf, const char *errmsg)
 	 */
 	if (fstat(fd, stat_buf))
 		bb_simple_perror_msg_and_die(errmsg);
+}
+
+mode_t FAST_FUNC xfstat_mode(int fd, const char *file_name)
+{
+	struct stat st;
+	xfstat(fd, &st, file_name);
+	return st.st_mode;
+}
+off_t FAST_FUNC xfstat_size(int fd, const char *file_name)
+{
+	struct stat st;
+	xfstat(fd, &st, file_name);
+	return st.st_size;
 }
 
 #if ENABLE_SELINUX

@@ -307,6 +307,7 @@ for src in \
 	libbb/hash_sha256_block.c \
 	libbb/herror_msg.c \
 	libbb/human_readable.c \
+	libbb/inet_cksum.c \
 	libbb/inode_hash.c \
 	libbb/isdirectory.c \
 	libbb/isqrt.c \
@@ -356,6 +357,7 @@ for src in \
 	libbb/trim.c \
 	libbb/u_signal_names.c \
 	libbb/ubi.c \
+	libbb/unicode.c \
 	libbb/uuencode.c \
 	libbb/verror_msg.c \
 	libbb/vfork_daemon_rexec.c \
@@ -377,7 +379,9 @@ for src in \
 	miscutils/bc.c \
 	miscutils/crond.c \
 	miscutils/crontab.c \
+	miscutils/drop.c \
 	miscutils/iconv.c \
+	miscutils/inotifyd.c \
 	miscutils/jn.c \
 	miscutils/less.c \
 	miscutils/make.c \
@@ -391,6 +395,7 @@ for src in \
 	networking/ipcalc.c \
 	networking/nc.c \
 	networking/parse_pasv_epsv.c \
+	networking/ping.c \
 	networking/ssl_client.c \
 	networking/tls.c \
 	networking/tls_aes.c \

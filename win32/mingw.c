@@ -815,6 +815,7 @@ static int do_lstat(int follow, const char *file_name, struct mingw_stat *buf)
 	WIN32_FIND_DATAA findbuf;
 	DWORD low, high;
 	off64_t size;
+	DECLARE_PROC_ADDR(DWORD, GetCompressedFileSizeA, LPCSTR, LPDWORD);
 	char *lname = NULL;
 	static char flag = 0;
 
@@ -891,9 +892,9 @@ static int do_lstat(int follow, const char *file_name, struct mingw_stat *buf)
 					buf->st_ino = hdata.nFileIndexLow |
 							(((ino_t)hdata.nFileIndexHigh)<<32);
 					buf->st_nlink = hdata.nNumberOfLinks;
-					if ((buf->st_attr & FILE_ATTRIBUTE_DIRECTORY) &&
-							(flag & BB_STAT_COUNT_SUBDIRS)) {
-						buf->st_nlink = count_subdirs(file_name);
+					if (buf->st_attr & FILE_ATTRIBUTE_DIRECTORY) {
+						buf->st_nlink = (flag & BB_STAT_COUNT_SUBDIRS) ?
+											count_subdirs(file_name) : 2;
 					}
 				}
 				buf->st_uid = buf->st_gid = file_owner(fh, buf);
@@ -908,8 +909,11 @@ static int do_lstat(int follow, const char *file_name, struct mingw_stat *buf)
 		/* Get actual size of compressed/sparse files.  Only regular
 		 * files need to be considered. */
 		size = buf->st_size;
-		if (S_ISREG(buf->st_mode)) {
-			low = GetCompressedFileSize(file_name, &high);
+		if (S_ISREG(buf->st_mode) &&
+				INIT_PROC_ADDR(kernel32.dll, GetCompressedFileSizeA)) {
+			high = 0;
+			SetLastError(NO_ERROR);
+			low = GetCompressedFileSizeA(file_name, &high);
 			if (low != INVALID_FILE_SIZE || GetLastError() == NO_ERROR) {
 				size = low | (((off64_t)high)<<32);
 			}

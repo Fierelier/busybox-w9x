@@ -977,8 +977,15 @@ static double my_strtod_or_hexoct(char **pp)
  */
 static const char *fmt_num(const char *format, double n)
 {
+#if ENABLE_PLATFORM_MINGW32 && !defined(_UCRT)
+	/* Avoid MSVCRT truncating infinity */
+	if (n == trunc(n) && !isinf(n)) {
+# else
 	if (n == trunc(n)) {
+# endif
 		/* No fractionals? Try: awk -v OFMT='R:%d!' 'BEGIN { print 2**128 }' */
+		if (n == 0)
+			n = 0;	/* not "-0" */
 		snprintf(g_buf, MAXVARFMT, "%.0f", n);
 	} else {
 		const char *s = format;
@@ -2703,9 +2710,19 @@ static char *awk_printf(node *n, size_t *len)
 				s = xasprintf(use_fmt, cs);
 			} else { /* numeric conversion */
 				double d = getvar_i(arg);
-				if (diouxX)
+				if (diouxX) {
 					d = trunc(d);
+					if (d == 0)
+						d = 0;	/* not "-0" */
 //bb_error_msg("d:%f", d);
+				}
+#if ENABLE_PLATFORM_MINGW32 && !defined(_UCRT)
+				if (diouxX && !isfinite(d)) {
+					/* Avoid MSVCRT truncating infinity or NaN */
+					sprintf(baked_cur, "g%s", fmt_cur + 1);
+					s = xasprintf(use_fmt, d);
+				} else
+#endif
 				if ((c|0x20) == 'x' || c == 'o' || (c == 'u' && d < 0)) {
 					sprintf(baked_cur, "ll%s", fmt_cur);
 					// -1.9 => -1 => integer (0xfff..fff)
@@ -2914,7 +2931,7 @@ static int awk_sub(node *rn, const char *repl, int nm, var *src, var *dest /*,in
 	return match_no;
 }
 
-static NOINLINE int do_mktime(const char *ds)
+static NOINLINE time_t do_mktime(const char *ds)
 {
 	struct tm then;
 	int count;
