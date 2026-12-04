@@ -16,6 +16,9 @@
 #include <stdio.h>
 #include <unistd.h>
 #include <ctype.h>
+#if defined(__MINGW32__) || defined(_WIN32)
+#include <process.h>
+#endif
 
 #undef ARRAY_SIZE
 #define ARRAY_SIZE(x) ((unsigned)(sizeof(x) / sizeof((x)[0])))
@@ -103,7 +106,7 @@ int main(int argc, char **argv)
 	if (i < 0)
 		return 1;
 	dup2(i, 1);
-#ifdef __MINGW32__
+#if defined(__MINGW32__) || defined(_WIN32)
 	close(i);
 #endif
 
@@ -239,12 +242,12 @@ int main(int argc, char **argv)
 
 	if (fclose(stdout))
 		return 1;
-#ifdef __MINGW32__
+#if defined(__MINGW32__) || defined(_WIN32)
 	unlink(argv[1]);
 #endif
 	if (rename(tmp1, argv[1]))
 		return 1;
-#ifdef __MINGW32__
+#if defined(__MINGW32__) || defined(_WIN32)
 	unlink(argv[2]);
 #endif
 	if (rename(tmp2, argv[2]))

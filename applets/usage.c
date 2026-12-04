@@ -7,6 +7,13 @@
 #include <unistd.h>
 #include <stdlib.h>
 #include <string.h>
+#if defined(__MINGW32__) || defined(_WIN32)
+#include <io.h>
+#include <fcntl.h>
+#ifndef STDOUT_FILENO
+#define STDOUT_FILENO 1
+#endif
+#endif
 
 #include "autoconf.h"
 
@@ -44,6 +51,10 @@ int main(void)
 
 	if (num_messages == 0)
 		return 0;
+
+#if defined(__MINGW32__) || defined(_WIN32)
+	_setmode(STDOUT_FILENO, _O_BINARY);
+#endif
 
 	qsort(usage_array,
 		num_messages, sizeof(usage_array[0]),
