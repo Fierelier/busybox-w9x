@@ -297,6 +297,21 @@ void FAST_FUNC reset_screen(void)
 	erase_till_end_of_screen(3);
 }
 
+static SHORT clamp_coord(int v, int size)
+{
+	if (v >= size)
+		v = size - 1;
+	if (v < 0)
+		v = 0;
+	return (SHORT)v;
+}
+
+static int csi_count(char **str)
+{
+	long n = strtol(*str, str, 10);
+	return n > 0 ? (int)n : 1;
+}
+
 void FAST_FUNC move_cursor_row(int n)
 {
 	HANDLE console = get_console();
@@ -304,7 +319,8 @@ void FAST_FUNC move_cursor_row(int n)
 
 	if(!GetConsoleScreenBufferInfo(console, &sbi))
 		return;
-	sbi.dwCursorPosition.Y += n;
+	sbi.dwCursorPosition.Y = clamp_coord(sbi.dwCursorPosition.Y + n,
+						sbi.dwSize.Y);
 	SetConsoleCursorPosition(console, sbi.dwCursorPosition);
 }
 
@@ -315,7 +331,8 @@ static void move_cursor_column(int n)
 
 	if (!GetConsoleScreenBufferInfo(console, &sbi))
 		return;
-	sbi.dwCursorPosition.X += n;
+	sbi.dwCursorPosition.X = clamp_coord(sbi.dwCursorPosition.X + n,
+						sbi.dwSize.X);
 	SetConsoleCursorPosition(console, sbi.dwCursorPosition);
 }
 
@@ -327,8 +344,8 @@ static void move_cursor(int x, int y)
 
 	if (!GetConsoleScreenBufferInfo(console, &sbi))
 		return;
-	pos.X = sbi.srWindow.Left + x;
-	pos.Y = sbi.srWindow.Top + y;
+	pos.X = clamp_coord(sbi.srWindow.Left + x, sbi.dwSize.X);
+	pos.Y = clamp_coord(sbi.srWindow.Top + y, sbi.dwSize.Y);
 	SetConsoleCursorPosition(console, pos);
 }
 
@@ -679,16 +696,16 @@ static char *process_escape(char *pos)
 		SetConsoleTextAttribute(get_console(), attr);
 		break;
 	case 'A': /* up */
-		move_cursor_row(-strtol(str, (char **)&str, 10));
+		move_cursor_row(-csi_count(&str));
 		break;
 	case 'B': /* down */
-		move_cursor_row(strtol(str, (char **)&str, 10));
+		move_cursor_row(csi_count(&str));
 		break;
 	case 'C': /* forward */
-		move_cursor_column(strtol(str, (char **)&str, 10));
+		move_cursor_column(csi_count(&str));
 		break;
 	case 'D': /* back */
-		move_cursor_column(-strtol(str, (char **)&str, 10));
+		move_cursor_column(-csi_count(&str));
 		break;
 	case 'H':
 		if (!len)
